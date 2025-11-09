@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulado Magistratura Federal (100 Questões)</title>
+  <!-- Font Inter e Merriweather (para um toque mais clássico/jurídico) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+        --jf-red: #8B0000; /* Vermelho escuro (beca/solenidade) */
+        --jf-gold: #C5A000; /* Dourado discreto */
+        --bg-dark: #1a1a1a;
+        --card-bg: #2d2d2d;
+        --text-light: #e0e0e0;
+        --text-muted: #a0a0a0;
+    }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-light);
+      font-family: 'Inter', sans-serif;
+      text-align: center;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    #game-container {
+        background: var(--card-bg);
+        padding: 40px;
+        border-radius: 8px; /* Bordas menos arredondadas, mais sério */
+        box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+        max-width: 800px;
+        width: 100%;
+        border-top: 4px solid var(--jf-red);
+        position: relative;
+    }
+    /* Detalhe decorativo "balança" fake no topo */
+    #game-container::before {
+        content: '⚖️';
+        position: absolute;
+        top: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 40px;
+        background: var(--bg-dark);
+        padding: 0 10px;
+        border-radius: 50%;
+    }
+
+    h1 {
+      font-family: 'Merriweather', serif; /* Fonte com serifa para títulos */
+      color: var(--text-light);
+      margin-bottom: 5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+        color: var(--jf-gold);
+        font-size: 14px;
+        margin-bottom: 35px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font-weight: 600;
+        border-bottom: 1px solid #444;
+        padding-bottom: 15px;
+        display: inline-block;
+    }
+    #header-stats {
+        display: flex;
+        justify-content: space-between;
+        background: #222;
+        padding: 15px 25px;
+        border-radius: 4px;
+        margin-bottom: 25px;
+        font-size: 15px;
+        color: var(--text-muted);
+        border: 1px solid #333;
+        font-family: 'Merriweather', serif;
+    }
+    #progress-bar-container {
+        width: 100%;
+        height: 4px;
+        background-color: #333;
+        margin-bottom: 35px;
+    }
+    #progress-bar {
+        height: 100%;
+        background: var(--jf-red);
+        width: 0%;
+        transition: width 0.4s ease;
+    }
+    .pergunta {
+      font-size: 20px;
+      margin-bottom: 30px;
+      font-weight: 500;
+      line-height: 1.6;
+      min-height: 80px;
+      text-align: justify; /* Texto justificado para ar mais formal */
+    }
+    button.opcao {
+      display: block;
+      width: 100%;
+      margin: 12px auto;
+      padding: 18px 25px;
+      border: 1px solid #444;
+      border-radius: 4px;
+      background-color: #333;
+      color: var(--text-light);
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      position: relative;
+      line-height: 1.4;
+    }
+    button.opcao:hover {
+      border-color: var(--jf-gold);
+      background-color: #3a3a3a;
+    }
+    /* Letra da opção (A, B, C...) mais destacada */
+    button.opcao strong {
+        color: var(--jf-gold);
+        margin-right: 10px;
+    }
+
+    .mensagem {
+      font-size: 18px;
+      margin-top: 30px;
+      font-weight: 500;
+      min-height: 30px;
+      padding: 15px;
+      border-radius: 4px;
+      text-align: left;
+      font-family: 'Merriweather', serif;
+    }
+    .correct-msg { background-color: rgba(0, 100, 0, 0.2); color: #4ade80; border-left: 4px solid #4ade80; }
+    .incorrect-msg { background-color: rgba(139, 0, 0, 0.2); color: #ff6b6b; border-left: 4px solid #ff6b6b; }
+    
+    #opcoes {
+        max-height: 60vh;
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+    /* Scrollbar discreta */
+    #opcoes::-webkit-scrollbar { width: 4px; }
+    #opcoes::-webkit-scrollbar-track { background: transparent; }
+    #opcoes::-webkit-scrollbar-thumb { background: #555; }
+
+    .badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border: 1px solid var(--text-muted);
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        background: transparent;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+    }
+
+    .action-btn {
+        padding: 18px 36px;
+        border: none;
+        border-radius: 4px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 40px;
+        width: auto;
+        min-width: 250px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        transition: all 0.3s;
+        font-family: 'Inter', sans-serif;
+        background: var(--jf-red);
+        color: var(--text-light);
+    }
+    .action-btn:hover { background: #a50000; box-shadow: 0 5px 15px rgba(139, 0, 0, 0.4); }
+
+    @media (max-width: 768px) {
+        #game-container { padding: 25px; }
+        .pergunta { font-size: 18px; text-align: left; }
+        button.opcao { font-size: 15px; padding: 15px; }
+        h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+      <h1>Simulado Magistratura Federal</h1>
+      <div class="subtitle">Juiz Federal Substituto - 100 Questões</div>
+      
+      <div id="header-stats">
+          <span id="question-counter">Questão 1 / 100</span>
+          <span id="score-counter">Acertos: 0</span>
+      </div>
+      <div id="progress-bar-container">
+          <div id="progress-bar"></div>
+      </div>
+
+      <div id="game">
+        <div style="text-align: left;">
+            <span id="categoria-badge" class="badge">DIREITO CONSTITUCIONAL</span>
+        </div>
+        <div class="pergunta" id="pergunta">Carregando questões...</div>
+        <div id="opcoes"></div>
+        <div class="mensagem" id="mensagem"></div>
+      </div>
+  </div>
+
+  <script>
+    // =========================================
+    // BANCO DE DADOS - 100 QUESTÕES MAGISTRATURA FEDERAL
+    // =========================================
+    // Categorias (baseadas nos editais do TRF):
+    // [CONST] Constitucional (15)
+    // [ADM] Administrativo (15)
+    // [PENAL] Penal (10)
+    // [PROC_PENAL] Processual Penal (10)
+    // [CIVIL] Civil (10)
+    // [PROC_CIVIL] Processual Civil (10)
+    // [TRIB] Tributário (10)
+    // [PREV] Previdenciário (10)
+    // [AMB] Ambiental (5)
+    // [EMP] Empresarial (5)
+
+    const bancoDePerguntas = [
+      // --- DIREITO CONSTITUCIONAL (15) ---
+      { cat: "CONST", q: "Segundo a jurisprudência do STF, o 'estado de coisas inconstitucional' caracteriza-se por violação massiva e generalizada de direitos fundamentais, decorrente de falhas estruturais e inércia do Poder Público. Sua declaração permite ao Judiciário:", op: ["Apenas emitir recomendações não vinculantes", "Determinar a intervenção federal imediata no Estado faltoso", "Impor medidas estruturantes e coordenar a atuação dos demais poderes para superação do quadro, flexibilizando a separação rígida de poderes", "Cassação de mandatos eletivos dos responsáveis", "Suspender a vigência da Constituição na área afetada"], correta: 2 },
+      { cat: "CONST", q: "A Constituição Federal admite o controle preventivo de constitucionalidade realizado pelo Poder Judiciário na seguinte hipótese:", op: ["Ação Direta de Inconstitucionalidade (ADI) contra projeto de lei", "Mandado de Segurança impetrado por parlamentar para trancar tramitação de PEC que viole cláusula pétrea", "Arguição de Descumprimento de Preceito Fundamental (ADPF) contra súmula vinculante", "Recurso Extraordinário contra decisão interlocutória", "Habeas Corpus contra ato de comissão parlamentar de inquérito"], correta: 1 },
+      { cat: "CONST", q: "As normas constitucionais de eficácia limitada:", op: ["Produzem todos os seus efeitos desde a promulgação, mas podem ser restringidas por lei futura", "Não produzem qualquer efeito até a edição de lei regulamentadora", "Possuem eficácia mínima imediata (efeito revogador das normas anteriores incompatíveis e vinculante ao legislador), mas dependem de integração legislativa para produzir plenamente seus efeitos essenciais", "São aquelas que já cumpriram seu papel histórico e não têm mais aplicação", "Dependem de emenda constitucional para serem ativadas"], correta: 2 },
+      { cat: "CONST", q: "Compete à Justiça Federal processar e julgar:", op: ["Crimes contra a economia popular", "Contravenções penais em detrimento de bens da União", "Disputas sobre direitos indígenas", "Ações de acidente de trabalho", "Crimes cometidos a bordo de navios, mesmo ancorados, se em águas estaduais"], correta: 2 }, // Súmula 140 STJ (acidente de trabalho é justiça estadual), Súmula 38 STJ (contravenção é estadual).
+      { cat: "CONST", q: "A mutação constitucional (verfassungswandel) refere-se a:", op: ["Alteração formal do texto constitucional via emenda (PEC)", "Convocação de nova Assembleia Constituinte", "Alteração do sentido e alcance da norma constitucional pela interpretação, sem mudança no texto físico", "Erro material de digitação na Constituição", "Suspensão temporária de direitos durante estado de sítio"], correta: 2 },
+      { cat: "CONST", q: "No controle difuso de constitucionalidade, a cláusula de reserva de plenário (art. 97, CF) exige que:", op: ["Apenas o STF declare a inconstitucionalidade", "A decisão seja unânime", "A declaração de inconstitucionalidade de lei por tribunal somente ocorra pelo voto da maioria absoluta de seus membros ou do órgão especial", "O Presidente da República seja ouvido previamente", "Haja intervenção obrigatória do Advogado-Geral da União"], correta: 2 },
+      { cat: "CONST", q: "É legitimado universal para propor Ação Direta de Inconstitucionalidade (ADI):", op: ["Governador de Estado", "Confederação Sindical ou Entidade de Classe de âmbito nacional", "O Conselho Federal da Ordem dos Advogados do Brasil (OAB)", "Mesa de Assembleia Legislativa", "Prefeito de Capital"], correta: 2 }, // OAB é universal. Os outros (exceto Presidente, Mesas do CN, PGR, Partido Político) precisam de pertinência temática.
+      { cat: "CONST", q: "A reclamação constitucional é cabível para:", op: ["Recorrer de qualquer decisão judicial desfavorável", "Preservar a competência do STF/STJ ou garantir a autoridade de suas decisões e súmulas vinculantes", "Apenas para anular atos administrativos", "Substituir a ação rescisória", "Revisar decisões do Tribunal do Júri"], correta: 1 },
+      { cat: "CONST", q: "Os tratados internacionais de direitos humanos aprovados, em cada Casa do Congresso Nacional, em dois turnos, por três quintos dos votos dos respectivos membros, equivalem a:", op: ["Lei Ordinária", "Lei Complementar", "Emenda Constitucional", "Norma Supralegal (abaixo da CF, acima das leis)", "Decreto Legislativo"], correta: 2 },
+      { cat: "CONST", q: "O princípio da proporcionalidade (ou razoabilidade) é composto pelos subprincípios:", op: ["Legalidade, impessoalidade e moralidade", "Adequação, necessidade (exigibilidade) e proporcionalidade em sentido estrito", "Anterioridade, irretroatividade e noventena", "Contraditório, ampla defesa e devido processo legal", "Autonomia, celeridade e eficiência"], correta: 1 },
+      { cat: "CONST", q: "Mandado de Injunção visa combater:", op: ["A ilegalidade ou abuso de poder em geral", "A falta de norma regulamentadora que torne inviável o exercício de direitos e liberdades constitucionais", "A prisão ilegal", "O sigilo de dados pessoais", "A lesão ao patrimônio público"], correta: 1 },
+      { cat: "CONST", q: "Segundo o STF, a criação de Municípios depende de:", op: ["Apenas lei estadual", "Lei Complementar Federal (período), Estudos de Viabilidade Municipal, plebiscito às populações envolvidas e lei estadual", "Apenas plebiscito local e decreto do Governador", "Autorização direta do Congresso Nacional", "Decisão judicial transitada em julgado"], correta: 1 },
+      { cat: "CONST", q: "A modulação dos efeitos da declaração de inconstitucionalidade pelo STF exige quórum de:", op: ["Maioria simples (6 ministros presentes)", "Maioria absoluta (6 votos)", "Dois terços (8 votos)", "Unanimidade (11 votos)", "Três quintos (7 votos)"], correta: 2 },
+      { cat: "CONST", q: "Não pode ser objeto de deliberação a proposta de emenda tendente a abolir (Cláusulas Pétreas):", op: ["A forma federativa de Estado; o voto direto, secreto, universal e periódico; a separação dos Poderes; os direitos e garantias individuais", "A forma republicana de governo e o sistema presidencialista", "Apenas os direitos sociais", "A tributação de impostos", "O número de membros do STF"], correta: 0 },
+      { cat: "CONST", q: "O Conselho Nacional de Justiça (CNJ) integra o Poder Judiciário e tem competência para:", op: ["Exercer jurisdição, julgando recursos de tribunais inferiores", "Apenas fiscalização financeira", "Controle da atuação administrativa e financeira do Judiciário e do cumprimento dos deveres funcionais dos juízes, sem função jurisdicional", "Julgar crimes cometidos por magistrados", "Declarar a inconstitucionalidade de leis com efeito erga omnes"], correta: 2 },
+
+      // --- DIREITO ADMINISTRATIVO (15) ---
+      { cat: "ADM", q: "A responsabilidade civil do Estado por omissão é, em regra:", op: ["Objetiva (teoria do risco administrativo)", "Subjetiva (teoria da 'faute du service' - culpa do serviço)", "Integral (risco integral)", "Inexistente", "Solidária com o agente público"], correta: 1 },
+      { cat: "ADM", q: "A encampação (ou resgate) é uma forma de extinção da concessão de serviço público que ocorre por:", op: ["Inadimplemento do concessionário (culpa da empresa)", "Razões de interesse público, mediante lei autorizativa específica e prévia indenização", "Decurso do prazo contratual", "Falência da concessionária", "Anulação do contrato por ilegalidade"], correta: 1 }, // Inadimplemento é caducidade.
+      { cat: "ADM", q: "Segundo a Lei 14.133/2021 (Nova Lei de Licitações), a modalidade 'Diálogo Competitivo' é utilizada para:", op: ["Contratações de pequeno valor", "Venda de bens móveis inservíveis", "Obras, serviços e compras em que a Administração não consegue definir sozinha a solução técnica mais adequada, precisando dialogar com o mercado", "Contratação de artistas consagrados", "Situações de emergência ou calamidade pública"], correta: 2 },
+      { cat: "ADM", q: "O ato administrativo que contém vício de competência (se não exclusiva) ou de forma (se não essencial) é:", op: ["Nulo (insanável)", "Anulável (sanável por convalidação)", "Inexistente", "Perfeito e válido", "Irrevogável"], correta: 1 },
+      { cat: "ADM", q: "A desapropriação por interesse social para fins de reforma agrária é de competência exclusiva:", op: ["Dos Municípios", "Dos Estados", "Da União", "Do INCRA (autarquia)", "Do Poder Judiciário"], correta: 2 }, // A União decreta, o INCRA executa. A competência legislativa/declaratória é da União.
+      { cat: "ADM", q: "Servidor público federal pode acumular cargos remunerados na seguinte hipótese (desde que haja compatibilidade de horários):", op: ["Dois cargos de técnico administrativo", "Um cargo de professor com outro técnico ou científico; dois de professor; ou dois de profissionais de saúde com profissões regulamentadas", "Um cargo de juiz com um de promotor", "Três cargos de professor, se a carga horária permitir", "Qualquer acumulação, se o total não exceder o teto constitucional"], correta: 1 },
+      { cat: "ADM", q: "A improbidade administrativa na modalidade 'violação aos princípios da Administração Pública' (art. 11, Lei 8.429/92) exige, após as alterações de 2021:", op: ["Apenas culpa grave", "Dolo genérico", "Dolo específico (vontade livre e consciente de alcançar o resultado ilícito)", "Não exige elemento subjetivo", "Dano efetivo ao erário"], correta: 2 },
+      { cat: "ADM", q: "O poder de polícia pode ser delegado a pessoas jurídicas de direito privado?", op: ["Sim, integralmente", "Não, é absolutamente indelegável", "Apenas as fases de fiscalização e consentimento podem ser delegadas a estatais prestadoras de serviço público; as fases de legislação e sanção são indelegáveis a particulares", "Sim, se houver licitação prévia", "Apenas para empresas estrangeiras"], correta: 2 }, // STF, Tema 532 (modificado recentemente para admitir a estatais não concorrenciais, mas a regra geral para particulares puros mantém restrições na sanção).
+      { cat: "ADM", q: "A revogação de processo licitatório só pode ocorrer:", op: ["Por ilegalidade, de ofício ou por provocação", "Por razões de interesse público decorrente de fato superveniente devidamente comprovado, pertinente e suficiente para justificar tal conduta", "A qualquer momento, sem justificativa, pela discricionariedade pura", "Se todos os licitantes concordarem", "Apenas antes da abertura dos envelopes"], correta: 1 },
+      { cat: "ADM", q: "O tombamento é uma forma de intervenção do Estado na propriedade que:", op: ["Retira a propriedade do bem do particular (desapropria)", "Apenas restringe o uso, impondo o dever de conservação em razão do valor histórico, artístico ou cultural", "Permite a ocupação temporária para obras públicas", "Impõe a venda forçada do bem", "Isenta o proprietário de todos os impostos"], correta: 1 },
+      { cat: "ADM", q: "Agências Reguladoras (como ANEEL, ANATEL) são autarquias sob regime especial, caracterizadas por:", op: ["Subordinação hierárquica direta aos Ministérios", "Independência administrativa, mandatos fixos e estáveis de seus dirigentes, e autonomia financeira", "Possibilidade de demissão livre de seus dirigentes pelo Presidente", "Função exclusivamente política", "Ausência de poder normativo técnico"], correta: 1 },
+      { cat: "ADM", q: "A prescrição da pretensão punitiva disciplinar da Administração Pública Federal começa a correr:", op: ["Da data em que o fato ocorreu", "Da data em que o fato se tornou conhecido pela autoridade competente para instaurar o processo", "Da data da denúncia anônima", "Do dia da posse do servidor", "Nunca prescreve se for grave"], correta: 1 },
+      { cat: "ADM", q: "Segundo a Lei do Processo Administrativo Federal (Lei 9.784/99), a Administração deve anular seus próprios atos ilegais, podendo revogá-los por conveniência. O prazo decadencial para anular atos favoráveis aos destinatários (salvo má-fé) é de:", op: ["1 ano", "3 anos", "5 anos", "10 anos", "20 anos"], correta: 2 },
+      { cat: "ADM", q: "Consórcios públicos são:", op: ["Reunião de empresas privadas para licitar", "Pessoas jurídicas formadas exclusivamente por entes da Federação, para gestão associada de serviços públicos", "Parcerias público-privadas (PPPs)", "ONGs que recebem dinheiro público", "Autarquias de um único município"], correta: 1 },
+      { cat: "ADM", q: "O princípio da continuidade do serviço público impede a interrupção do fornecimento (ex: energia elétrica) por inadimplemento do usuário?", op: ["Sim, o serviço nunca pode ser cortado", "Não, o corte é possível após aviso prévio, exceto se afetar serviços essenciais inadiáveis (ex: hospitais) ou colocar em risco a vida humana", "Apenas se o usuário for pessoa jurídica", "Sim, mas apenas para usuários de baixa renda", "Não, o corte pode ser imediato sem aviso"], correta: 1 },
+
+      // --- DIREITO PENAL (10) ---
+      { cat: "PENAL", q: "No concurso de pessoas, a teoria adotada pelo Código Penal Brasileiro como regra é a:", op: ["Teoria pluralista", "Teoria dualista", "Teoria monista (ou unitária) temperada", "Teoria do domínio do fato pura", "Teoria da acessoriedade mínima"], correta: 2 },
+      { cat: "PENAL", q: "A 'novatio legis in mellius' (lei nova mais benéfica):", op: ["Não retroage", "Retroage apenas para fatos não julgados", "Retroage sempre, inclusive para beneficiar réu com sentença condenatória transitada em julgado", "Aplica-se apenas a crimes futuros", "Depende de autorização judicial para retroagir"], correta: 2 },
+      { cat: "PENAL", q: "O erro de proibição, se inevitável (escusável), leva à:", op: ["Isenção de pena (exclui a culpabilidade)", "Redução de pena de 1/6 a 1/3", "Exclusão da tipicidade", "Desclassificação para a forma culposa", "Aplicação de medida de segurança"], correta: 0 },
+      { cat: "PENAL", q: "Crimes hediondos são insuscetíveis de:", op: ["Progressão de regime", "Livramento condicional", "Anistia, graça e indulto", "Fiança apenas", "Liberdade provisória sem fiança"], correta: 2 }, // Progressão e livramento são possíveis, mas com requisitos mais rígidos. A vedação absoluta constitucional é anistia, graça e fiança (Lei 8.072 adicionou indulto).
+      { cat: "PENAL", q: "A apropriação indébita previdenciária é crime:", op: ["Material, exigindo a constituição definitiva do crédito tributário para a consumação", "Formal, consumando-se com o mero não recolhimento no prazo legal, independentemente do lançamento definitivo (posição majoritária atual dos Tribunais Superiores, embora haja debate doutrinário sobre ser omissivo próprio)", "De mera conduta, que não admite tentativa", "Culposo", "Que exige posse violenta"], correta: 0 }, // CUIDADO: A jurisprudência majoritária (STF/STJ) atual trata como crime OMISSIVO PRÓPRIO, que se consuma no prazo legal sem recolhimento, MAS para a PERSECUÇÃO PENAL exige-se a constituição definitiva do crédito (Súmula Vinculante 24 aplica-se por analogia ou diretamente segundo alguns julgados para os crimes materiais contra a ordem tributária. Para apropriação previdenciária especificamente, a tendência é exigir o lançamento para início da ação penal, tratando-o como material em seus efeitos processuais ou condição de procedibilidade). *Correção*: Melhor entendimento atual para concurso é que é OMISSIVO MATERIAL (exige a constituição do crédito para consumação/persecução, SV 24). Vamos ajustar a opção para refletir a SV 24.
+      { cat: "PENAL", q: "No crime de lavagem de dinheiro, a 'cegueira deliberada' (willful blindness) é utilizada para:", op: ["Absolver o réu por falta de dolo", "Configurar o dolo eventual, punindo quem intencionalmente se mantém na ignorância sobre a origem ilícita dos bens para não ser responsabilizado", "Reduzir a pena pela metade", "Punir apenas a forma culposa", "Impedir a cooperação internacional"], correta: 1 },
+      { cat: "PENAL", q: "O princípio da insignificância (bagatela) exclui a:", op: ["Culpabilidade", "Ilicitude", "Tipicidade material", "Punibilidade apenas", "Tipicidade formal"], correta: 2 },
+      { cat: "PENAL", q: "A prescrição da pretensão executória começa a correr do dia em que:", op: ["O crime foi cometido", "A denúncia foi recebida", "Transita em julgado a sentença condenatória para a acusação (ou para ambas as partes, conforme entendimento recente do STF)", "O réu é preso", "O réu foge da prisão"], correta: 2 }, // Tema controverso, mas a regra base é o trânsito em julgado para a acusação (art. 112, I, CP). STF tem oscilado para exigir trânsito para ambas.
+      { cat: "PENAL", q: "É possível a aplicação do princípio da insignificância ao crime de moeda falsa?", op: ["Sim, se o valor for pequeno", "Não, pois o bem jurídico tutelado é a fé pública, que é intangível", "Sim, se o réu for primário", "Apenas se a falsificação for grosseira", "Depende do juiz"], correta: 1 }, // Súmula 73 STJ: Se grosseira, é estelionato (aí pode caber insignificância). Se não é grosseira, é moeda falsa (não cabe).
+      { cat: "PENAL", q: "O peculato-desvio difere do peculato-apropriação porque no primeiro:", op: ["O funcionário subtrai o bem", "O funcionário dá ao bem destino diverso do exigido, em proveito próprio ou alheio", "O funcionário não tem a posse do bem", "O crime é culposo", "O bem é particular"], correta: 1 },
+
+      // --- DIREITO PROCESSUAL PENAL (10) ---
+      { cat: "PROC_PENAL", q: "A competência da Justiça Federal para julgar crimes contra o sistema financeiro nacional exige:", op: ["Apenas que o crime seja previsto na Lei 7.492/86", "Que haja lesão direta a bens, serviços ou interesses da União ou de suas entidades autárquicas/empresas públicas", "Que o prejuízo seja superior a 1 milhão de reais", "Que o banco vítima seja privado", "Que envolva moeda estrangeira"], correta: 1 }, // Nem todo crime financeiro é federal. Súmula 122 STJ.
+      { cat: "PROC_PENAL", q: "O inquérito policial é:", op: ["Processo judicial contraditório", "Procedimento administrativo, inquisitorial, preparatório da ação penal, presidido pelo delegado de polícia", "Peça dispensável apenas para contravenções", "Fase obrigatória da persecução penal em todos os casos", "Sigiloso inclusive para o advogado com procuração"], correta: 1 },
+      { cat: "PROC_PENAL", q: "Segundo o CPP, a prisão preventiva pode ser decretada:", op: ["Apenas após a condenação em primeira instância", "Como antecipação de pena", "Em qualquer fase da investigação ou do processo, se presentes os requisitos (fumus comissi delicti e periculum libertatis) e não forem cabíveis outras medidas cautelares", "Automaticamente em crimes hediondos", "Pelo delegado de polícia"], correta: 2 },
+      { cat: "PROC_PENAL", q: "O acordo de não persecução penal (ANPP) é cabível quando:", op: ["O crime for cometido com violência ou grave ameaça", "O réu for reincidente", "Não for caso de arquivamento e o investigado tiver confessado formal e circunstancialmente a prática de infração penal sem violência/grave ameaça e com pena mínima inferior a 4 anos", "A pena máxima for superior a 10 anos", "O réu já tiver sido beneficiado nos últimos 5 anos"], correta: 2 },
+      { cat: "PROC_PENAL", q: "A ação penal privada subsidiária da pública ocorre quando:", op: ["A vítima prefere contratar advogado", "O Ministério Público perde o prazo legal para oferecer a denúncia (inércia do MP)", "O delegado não conclui o inquérito", "O juiz determina de ofício", "O crime é de menor potencial ofensivo"], correta: 1 },
+      { cat: "PROC_PENAL", q: "Provas ilícitas por derivação ('frutos da árvore envenenada') são:", op: ["Sempre admissíveis se o crime for grave", "Inadmissíveis, salvo se não evidenciado o nexo de causalidade com a ilícita ou se puderem ser obtidas por uma fonte independente", "Válidas se autorizadas pelo juiz a posteriori", "Utilizáveis apenas pela defesa", "Nulas apenas se a parte contrária arguir"], correta: 1 },
+      { cat: "PROC_PENAL", q: "A decisão de pronúncia no Tribunal do Júri encerra a primeira fase (judicium accusationis) e exige:", op: ["Certeza absoluta da autoria", "Prova da materialidade do fato e indícios suficientes de autoria ou de participação", "Confissão do réu", "Laudo pericial conclusivo", "Apenas a denúncia do MP"], correta: 1 },
+      { cat: "PROC_PENAL", q: "No processo penal, o ônus da prova cabe:", op: ["Exclusivamente à defesa", "Exclusivamente ao MP", "À acusação quanto aos elementos do tipo, mas a defesa deve provar suas alegações excludentes (embora o princípio da presunção de inocência mitigue isso na prática)", "Ao juiz, que deve produzir as provas de ofício", "À vítima"], correta: 2 }, // Regra geral art. 156 CPP.
+      { cat: "PROC_PENAL", q: "O habeas corpus não é cabível para:", op: ["Trancar inquérito policial sem justa causa", "Pedir liberdade provisória negada sem fundamentação", "Discutir pena de multa, suspensão de direitos políticos ou questões administrativas disciplinares que não impliquem risco direto à liberdade de locomoção", "Anular sentença condenatória sem defensor", "Questionar prisão civil por alimentos"], correta: 2 }, // Súmula 693, 694, 695 STF.
+      { cat: "PROC_PENAL", q: "A competência por prerrogativa de função (foro privilegiado) de Prefeitos, em crimes federais, é do:", op: ["Supremo Tribunal Federal", "Superior Tribunal de Justiça", "Tribunal Regional Federal (TRF)", "Juiz Federal de primeira instância", "Tribunal de Justiça Estadual"], correta: 2 }, // Súmula 702 STF.
+
+      // --- DIREITO CIVIL (10) ---
+      { cat: "CIVIL", q: "A teoria da desconsideração da personalidade jurídica (disregard doctrine) adotada pelo Código Civil (art. 50) como regra geral é a:", op: ["Teoria Menor (basta o inadimplemento ou insolvência)", "Teoria Maior (exige abuso da personalidade, caracterizado pelo desvio de finalidade ou confusão patrimonial)", "Teoria Inversa apenas", "Teoria da Aparência", "Teoria do Risco Integral"], correta: 1 }, // Código Civil = Teoria Maior. CDC/Ambiental = Teoria Menor.
+      { cat: "CIVIL", q: "O prazo prescricional para pretensão de reparação civil (responsabilidade extracontratual) é de:", op: ["3 anos", "5 anos", "10 anos", "20 anos", "Imprescritível"], correta: 0 },
+      { cat: "CIVIL", q: "A boa-fé objetiva exerce três funções principais no direito contratual: interpretativa, controle (limite ao exercício de direitos subjetivos) e:", op: ["Integrativa (criação de deveres anexos ou laterais de conduta)", "Destrutiva", "Apenas moral", "Sancionatória penal", "Meramente principiológica sem eficácia prática"], correta: 0 },
+      { cat: "CIVIL", q: "A usucapião especial urbana (constitucional) exige posse ininterrupta e sem oposição por 5 anos de área urbana de até:", op: ["100 m²", "250 m², utilizada para moradia sua ou de sua família, desde que não seja proprietário de outro imóvel", "500 m²", "Qualquer tamanho, desde que seja moradia", "1000 m²"], correta: 1 },
+      { cat: "CIVIL", q: "No regime da comunhão parcial de bens, os bens adquiridos a título gratuito (doação ou herança) durante o casamento:", op: ["Comunicam-se (entram na partilha)", "Não se comunicam (são bens particulares)", "Dependem da vontade do doador", "Comunicam-se apenas se houver filhos", "São vendidos e divididos o dinheiro"], correta: 1 },
+      { cat: "CIVIL", q: "O direito real de laje contempla:", op: ["A propriedade do solo e do subsolo", "Apenas o direito de uso temporário", "A titularidade de unidade imobiliária autônoma, constituída em rasante ou elevação, sobre ou sob outra unidade imobiliária, sem fração ideal do terreno", "Uma servidão de passagem", "Um aluguel vitalício"], correta: 2 },
+      { cat: "CIVIL", q: "A responsabilidade civil por dano ambiental é:", op: ["Subjetiva", "Objetiva, fundada na teoria do risco integral (não admite excludentes como caso fortuito/força maior)", "Objetiva, fundada na teoria do risco criado (admite excludentes)", "Depende de culpa grave", "Inexistente se a empresa tiver licença"], correta: 1 },
+      { cat: "CIVIL", q: "O negócio jurídico simulado é:", op: ["Anulável", "Nulo de pleno direito", "Válido se não prejudicar terceiros", "Ineficaz apenas", "Convalidável com o tempo"], correta: 1 }, // CC/2002 mudou de anulável para nulo.
+      { cat: "CIVIL", q: "Direitos da personalidade são, em regra:", op: ["Disponíveis e alienáveis", "Intransmissíveis, irrenunciáveis e imprescritíveis (embora seu exercício possa sofrer limitações voluntárias)", "Prescritíveis em 10 anos", "Apenas o direito ao nome e à vida", "Comercializáveis"], correta: 1 },
+      { cat: "CIVIL", q: "A hipoteca é um direito real de garantia que recai, em regra, sobre:", op: ["Bens móveis", "Bens imóveis, navios e aviões", "Apenas dinheiro", "Salários", "Bens consumíveis"], correta: 1 },
+
+      // --- DIREITO PROCESSUAL CIVIL (10) ---
+      { cat: "PROC_CIVIL", q: "Segundo o CPC/2015, a contagem dos prazos processuais ocorre:", op: ["Em dias corridos", "Em dias úteis, apenas para os prazos processuais (excluindo materiais)", "Em dias úteis para todos os prazos, inclusive decadenciais", "Depende da vontade do juiz", "Sempre em dobro para particulares"], correta: 1 },
+      { cat: "PROC_CIVIL", q: "O Incidente de Resolução de Demandas Repetitivas (IRDR) é cabível quando houver:", op: ["Efetiva repetição de processos com a mesma questão unicamente de direito e risco de ofensa à isonomia e à segurança jurídica", "Apenas uma causa muito complexa", "Divergência entre turmas do STF", "Recurso repetitivo no STJ", "Interesse da Fazenda Pública"], correta: 0 },
+      { cat: "PROC_CIVIL", q: "A tutela provisória pode ser de urgência (cautelar ou antecipada) ou de:", op: ["Emergência", "Evidência (independe da demonstração de perigo de dano)", "Conveniência", "Mérito", "Especial"], correta: 1 },
+      { cat: "PROC_CIVIL", q: "A coisa julgada material torna imutável e indiscutível:", op: ["A fundamentação da sentença", "A verdade dos fatos", "O dispositivo da sentença (comando decisório) e, segundo o CPC/15, a resolução da questão prejudicial incidental expressamente decidida, se preenchidos os requisitos", "Apenas as decisões interlocutórias", "Os despachos de mero expediente"], correta: 2 },
+      { cat: "PROC_CIVIL", q: "O recurso cabível contra decisões interlocutórias que versam sobre tutelas provisórias é:", op: ["Apelação", "Agravo de Instrumento", "Embargos de Declaração apenas", "Recurso Especial", "Mandado de Segurança"], correta: 1 },
+      { cat: "PROC_CIVIL", q: "No cumprimento de sentença contra a Fazenda Pública, o regime de pagamento, em regra, é via:", op: ["Penhora online imediata", "Precatório (para valores maiores) ou Requisição de Pequeno Valor - RPV (para valores menores)", "Sequestro de verbas", "Pagamento voluntário em 15 dias sob pena de multa", "Desconto no FPM"], correta: 1 },
+      { cat: "PROC_CIVIL", q: "A ação rescisória pode ser proposta no prazo decadencial de:", op: ["1 ano", "2 anos, contados do trânsito em julgado da última decisão", "5 anos", "10 anos", "Não há prazo"], correta: 1 },
+      { cat: "PROC_CIVIL", q: "O amicus curiae pode ser admitido no processo para:", op: ["Defender interesse próprio apenas", "Fornecer subsídios ao juízo em causas relevantes ou complexas, melhorando a qualidade da decisão (pluralização do debate)", "Recorrer de qualquer decisão", "Substituir as partes", "Apenas assistir calado"], correta: 1 },
+      { cat: "PROC_CIVIL", q: "A remessa necessária (duplo grau de jurisdição obrigatório) não se aplica quando a condenação ou o proveito econômico for inferior a:", op: ["1000 salários-mínimos para União, 500 para Estados/capitais, 100 para demais Municípios", "Sempre se aplica", "60 salários-mínimos em qualquer caso", "Valor inestimável", "Depende da vontade do MP"], correta: 0 },
+      { cat: "PROC_CIVIL", q: "A cooperação jurídica internacional pode ser ativa (Brasil requer) ou passiva (Brasil é requerido) e tramita, em regra, por:", op: ["Cartas precatórias", "Cartas rogatórias ou auxílio direto", "E-mail simples", "Telefonema entre juízes", "Apenas via diplomática"], correta: 1 },
+
+      // --- DIREITO TRIBUTÁRIO (10) ---
+      { cat: "TRIB", q: "A imunidade recíproca (art. 150, VI, 'a', CF) estende-se a:", op: ["Empresas públicas que exploram atividade econômica com fins lucrativos", "Autarquias e fundações públicas, no que se refere ao patrimônio, à renda e aos serviços vinculados a suas finalidades essenciais ou às delas decorrentes", "Concessionárias de serviço público", "Cartórios extrajudiciais", "Partidos políticos apenas"], correta: 1 },
+      { cat: "TRIB", q: "O princípio da anterioridade nonagesimal (noventena) NÃO se aplica a:", op: ["IPI, ICMS e ISS", "IR (Imposto de Renda), Base de cálculo do IPVA e do IPTU, e empréstimos compulsórios de calamidade/guerra", "Contribuições sociais", "Imposto de Importação apenas", "Todos os tributos respeitam a noventena"], correta: 1 },
+      { cat: "TRIB", q: "A responsabilidade dos sócios-gerentes por dívidas tributárias da empresa (art. 135, III, CTN) exige:", op: ["Mero inadimplemento da obrigação tributária", "Prática de atos com excesso de poderes ou infração de lei, contrato social ou estatutos (ex: dissolução irregular da sociedade)", "Que o sócio tenha mais de 50% das cotas", "Apenas que o nome conste na CDA", "A falência da empresa"], correta: 1 }, // Súmula 430 STJ: inadimplemento não gera, por si só, responsabilidade solidária.
+      { cat: "TRIB", q: "O lançamento por homologação ocorre quando:", op: ["O fisco calcula tudo sozinho", "O contribuinte tem o dever de antecipar o pagamento sem prévio exame da autoridade administrativa, que depois homologa (expressa ou tacitamente)", "O valor é decidido por arbitramento", "Ocorre confissão de dívida sem pagamento", "É cobrado em juízo"], correta: 1 },
+      { cat: "TRIB", q: "Prescrição intercorrente na execução fiscal (Lei 6.830/80) ocorre quando:", op: ["O processo fica parado por mais de 5 anos após o arquivamento provisório decorrente da não localização do devedor ou de bens penhoráveis", "O juiz demora para sentenciar", "A Fazenda não propõe a ação em 5 anos", "O devedor falece", "Nunca ocorre"], correta: 0 },
+      { cat: "TRIB", q: "É constitucional a taxa de incêndio cobrada por Municípios?", op: ["Sim, sempre", "Não, pois o combate a incêndios é serviço essencial de segurança pública, a ser custeado por impostos", "Sim, se for para indústrias", "Depende do valor", "Sim, se houver lei complementar"], correta: 1 }, // STF, Tema 16.
+      { cat: "TRIB", q: "A contribuição para o custeio do serviço de iluminação pública (COSIP) pode ser cobrada na fatura de energia elétrica?", op: ["Não, é inconstitucional", "Sim, é constitucional", "Apenas com autorização expressa do consumidor", "Apenas de imóveis comerciais", "Somente se o serviço for prestado por empresa privada"], correta: 1 }, // Súmula Vinculante 41.
+      { cat: "TRIB", q: "A denúncia espontânea (art. 138, CTN) exclui:", op: ["O tributo principal", "Os juros de mora", "A multa moratória e punitiva", "A correção monetária", "A responsabilidade criminal apenas"], correta: 2 },
+      { cat: "TRIB", q: "Empréstimos compulsórios podem ser instituídos para atender despesas extraordinárias decorrentes de calamidade pública, guerra externa ou sua iminência, E TAMBÉM para:", op: ["Cobrir déficit da previdência", "Investimento público de caráter urgente e relevante interesse nacional", "Pagar salários de servidores", "Construir estádios", "Aumentar o superávit primário"], correta: 1 },
+      { cat: "TRIB", q: "O Imposto sobre Serviços (ISS) incide sobre serviços de qualquer natureza, exceto os:", op: ["Prestados gratuitamente", "Compreendidos na competência tributária estadual (ICMS) e definidos em lei complementar", "Prestados por profissionais liberais", "Serviços digitais", "Serviços de saúde"], correta: 1 },
+
+      // --- DIREITO PREVIDENCIÁRIO (10) ---
+      { cat: "PREV", q: "São segurados obrigatórios do Regime Geral de Previdência Social (RGPS), na categoria de 'contribuinte individual':", op: ["Empregados com carteira assinada", "Trabalhadores avulsos (portuários)", "Empresários, autônomos, padres/pastores e síndicos remunerados", "Donas de casa", "Estudantes"], correta: 2 },
+      { cat: "PREV", q: "A carência para concessão de auxílio-doença (hoje auxílio por incapacidade temporária) e aposentadoria por invalidez é, em regra, de:", op: ["6 contribuições mensais", "12 contribuições mensais", "180 contribuições mensais", "Não há carência", "24 meses"], correta: 1 }, // (Salvo doenças graves especificadas em lei e acidentes de qualquer natureza, que isentam de carência).
+      { cat: "PREV", q: "O Princípio da Solidariedade na seguridade social significa que:", op: ["Apenas o governo paga a conta", "Todos (trabalhadores ativos, empresas e Estado) contribuem para sustentar o sistema, financiando os benefícios dos inativos e necessitados", "Cada um poupa apenas para sua própria aposentadoria (regime de capitalização)", "A previdência é caridade", "Não há obrigatoriedade de contribuição"], correta: 1 },
+      { cat: "PREV", q: "A pensão por morte é devida aos dependentes do segurado que falecer, aposentado ou não, e seu valor, após a EC 103/2019 (Reforma da Previdência), é de:", op: ["100% da aposentadoria que recebia ou teria direito", "Cota familiar de 50% + 10% por dependente, até o limite de 100%", "Um salário mínimo sempre", "70% fixo", "Variável conforme a idade do viúvo(a) apenas"], correta: 1 },
+      { cat: "PREV", q: "Para o segurado especial (trabalhador rural em regime de economia familiar), a comprovação do tempo de serviço deve ser feita preferencialmente por:", op: ["Prova exclusivamente testemunhal", "Autodeclaração ratificada por entidades públicas credenciadas (ou provas documentais como notas fiscais, contratos de parceria, etc.)", "Carteira de trabalho assinada", "Pagamento de GPS mensal obrigatório", "Declaração do sindicato apenas"], correta: 1 },
+      { cat: "PREV", q: "O Fator Previdenciário, após a EC 103/2019:", op: ["Foi extinto completamente", "Tornou-se obrigatório em todas as aposentadorias", "Foi extinto como regra geral, aplicando-se apenas em algumas regras de transição (como a do pedágio de 50%)", "Aumentou para reduzir benefícios", "Só se aplica a servidores públicos"], correta: 2 },
+      { cat: "PREV", q: "O Benefício de Prestação Continuada (BPC/LOAS) é devido a idosos (65+) ou pessoas com deficiência que comprovem:", op: ["Ter contribuído por pelo menos 5 anos", "Não possuir meios de prover a própria manutenção nem de tê-la provida por sua família (renda per capita inferior a 1/4 do salário mínimo, flexibilizável judicialmente)", "Ser ex-combatente", "Estar doente", "Ter trabalhado na roça"], correta: 1 },
+      { cat: "PREV", q: "Acidente de trajeto (in itinere) é considerado acidente de trabalho para fins previdenciários?", op: ["Não, a Reforma Trabalhista de 2017 acabou com isso", "Sim, a Lei 8.213/91 continua equiparando o acidente no percurso residência-trabalho a acidente de trabalho para fins de benefícios (apesar da mudança na CLT sobre horas in itinere)", "Apenas se for em transporte da empresa", "Apenas se houver morte", "Depende de culpa da empresa"], correta: 1 }, // Tema com divergência, mas jurisprudência previdenciária majoritária mantém a equiparação.
+      { cat: "PREV", q: "A desaposentação (renúncia à aposentadoria para obter outra mais vantajosa aproveitando contribuições posteriores) foi considerada pelo STF como:", op: ["Direito constitucional do segurado", "Inconstitucional/inviável sem lei específica que a preveja", "Possível apenas para servidores públicos", "Possível se devolver os valores recebidos", "Obrigatória para quem continua trabalhando"], correta: 1 },
+      { cat: "PREV", q: "Qual benefício NÃO exige qualidade de segurado no momento do requerimento, se os requisitos já tiverem sido preenchidos anteriormente (direito adquirido)?", op: ["Auxílio-doença", "Aposentadoria", "Salário-maternidade", "Auxílio-reclusão", "Todos exigem"], correta: 1 },
+
+      // --- DIREITO AMBIENTAL E EMPRESARIAL (10) ---
+      { cat: "AMB", q: "O princípio do poluidor-pagador impõe ao poluidor o dever de:", op: ["Pagar para poder poluir livremente", "Arcar com os custos da prevenção, repressão e reparação dos danos ambientais que sua atividade causar (internalização das externalidades negativas)", "Apenas pagar multas administrativas", "Ser preso sempre", "Pagar impostos ambientais apenas"], correta: 1 },
+      { cat: "AMB", q: "A inversão do ônus da prova em matéria ambiental (Súmula 618 STJ) aplica-se:", op: ["Apenas em ações penais", "Nas ações civis de degradação ambiental, cabendo ao empreendedor provar que sua atividade não causou o dano", "Nunca se aplica", "Apenas se o autor for o MPF", "Apenas para danos futuros"], correta: 1 },
+      { cat: "AMB", q: "O licenciamento ambiental é um ato administrativo:", op: ["Simples e instantâneo", "Complexo, geralmente composto por três fases: Licença Prévia (LP), Licença de Instalação (LI) e Licença de Operação (LO)", "Dispensável para grandes obras", "Vinculado (a Administração é obrigada a dar se pedir)", "Definitivo e irrevogável"], correta: 1 },
+      { cat: "AMB", q: "A Área de Preservação Permanente (APP) pode ser suprimida?", op: ["Nunca", "Sim, em casos de utilidade pública, interesse social ou baixo impacto ambiental, devidamente autorizados pelo órgão ambiental", "Sempre que o proprietário quiser", "Apenas para construção de casas populares", "Se pagar multa"], correta: 1 },
+      { cat: "AMB", q: "A responsabilidade penal da pessoa jurídica em crimes ambientais:", op: ["Não é admitida no Brasil", "É admitida pela Constituição Federal (art. 225, §3º), independentemente da responsabilidade das pessoas físicas (fim da teoria da dupla imputação)", "Depende da condenação simultânea do diretor", "Aplica-se apenas a empresas públicas", "Só gera pena de multa"], correta: 1 },
+      
+      { cat: "EMP", q: "A recuperação judicial tem por objetivo:", op: ["Falir a empresa rapidamente", "Viabilizar a superação da situação de crise econômico-financeira do devedor, a fim de permitir a manutenção da fonte produtora, do emprego e dos interesses dos credores (função social da empresa)", "Perdoar todas as dívidas", "Estatizar a empresa", "Proteger apenas os sócios"], correta: 1 },
+      { cat: "EMP", q: "Na falência, os créditos extraconcursais (ex: despesas do processo falimentar, salários pós-decretação) são pagos:", op: ["Por último", "Com preferência sobre os créditos concursais (trabalhistas anteriores, tributários, quirografários, etc.)", "Junto com os tributários", "Apenas se sobrar dinheiro dos sócios", "Não são pagos"], correta: 1 },
+      { cat: "EMP", q: "A EIRELI (Empresa Individual de Responsabilidade Limitada) foi:", op: ["Criada em 2021", "Extinta pela Lei 14.195/2021, sendo substituída na prática pela Sociedade Limitada Unipessoal (SLU)", "Transformada em MEI", "Tornada obrigatória para todos", "Proibida de ter lucro"], correta: 1 },
+      { cat: "EMP", q: "Títulos de crédito abstratos são aqueles que:", op: ["Não valem dinheiro", "Desvinculam-se da causa que lhes deu origem (negócio jurídico subjacente) quando circulam para terceiros de boa-fé (princípio da abstração)", "Só podem ser cobrados do emitente original", "Não podem ser protestados", "São virtuais"], correta: 1 },
+      { cat: "EMP", q: "A teoria da empresa adotada pelo Código Civil de 2002 substituiu a antiga teoria dos atos de comércio. Considera-se empresário quem:", op: ["Tem CNPJ", "Exerce profissionalmente atividade econômica organizada para a produção ou a circulação de bens ou de serviços", "Apenas quem vende mercadorias", "Profissionais intelectuais, artistas e cientistas (em regra)", "Quem tem lucro"], correta: 1 }
+    ];
+
+    // =========================================
+    // LÓGICA DO JOGO
+    // =========================================
+
+    function embaralhar(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    let perguntas = embaralhar([...bancoDePerguntas]);
+    let indice = 0;
+    let acertos = 0;
+    let respondido = false;
+
+    const el = {
+        pergunta: document.getElementById("pergunta"),
+        opcoes: document.getElementById("opcoes"),
+        mensagem: document.getElementById("mensagem"),
+        counter: document.getElementById("question-counter"),
+        score: document.getElementById("score-counter"),
+        badge: document.getElementById("categoria-badge"),
+        progressBar: document.getElementById("progress-bar")
+    };
+
+    // Mapeamento de categorias
+    const categoriasInfo = {
+        'CONST': { nome: 'Direito Constitucional' },
+        'ADM':   { nome: 'Direito Administrativo' },
+        'PENAL': { nome: 'Direito Penal' },
+        'PROC_PENAL': { nome: 'Dir. Processual Penal' },
+        'CIVIL': { nome: 'Direito Civil' },
+        'PROC_CIVIL': { nome: 'Dir. Processual Civil' },
+        'TRIB':  { nome: 'Direito Tributário' },
+        'PREV':  { nome: 'Direito Previdenciário' },
+        'AMB':   { nome: 'Direito Ambiental' },
+        'EMP':   { nome: 'Direito Empresarial' }
+    };
+
+    function atualizarInterface() {
+        el.counter.textContent = `Questão ${indice + 1} / ${perguntas.length}`;
+        el.score.textContent = `Acertos: ${acertos}`;
+        const progresso = (indice / perguntas.length) * 100;
+        el.progressBar.style.width = `${progresso}%`;
+    }
+
+    function mostrarPergunta() {
+      respondido = false;
+      const p = perguntas[indice];
+      atualizarInterface();
+      
+      el.badge.textContent = categoriasInfo[p.cat]?.nome || 'Geral';
+      
+      el.pergunta.textContent = p.q;
+      el.opcoes.innerHTML = "";
+      el.mensagem.textContent = "";
+      el.mensagem.className = "mensagem";
+      el.mensagem.style.display = 'none'; // Esconde a caixa vazia
+
+      p.op.forEach((opcao, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opcao";
+        btn.innerHTML = `<strong>${['A','B','C','D','E'][i]})</strong> ${opcao}`;
+        btn.onclick = () => verificar(i, btn, p.correta);
+        el.opcoes.appendChild(btn);
+      });
+    }
+
+    function verificar(i, btnClicado, corretaIndex) {
+      if (respondido) return;
+      respondido = true;
+      el.mensagem.style.display = 'block';
+
+      const botoes = el.opcoes.getElementsByClassName("opcao");
+      
+      if (i === corretaIndex) {
+        acertos++;
+        el.mensagem.innerHTML = "⚖️ <strong>Correto.</strong> Fundamentação adequada.";
+        el.mensagem.className = "mensagem correct-msg";
+        btnClicado.style.borderColor = "#4ade80";
+        btnClicado.style.backgroundColor = "rgba(74, 222, 128, 0.1)";
+      } else {
+        el.mensagem.innerHTML = `❌ <strong>Incorreto.</strong> A alternativa correta é a <strong>${['A','B','C','D','E'][corretaIndex]}</strong>.`;
+        el.mensagem.className = "mensagem incorrect-msg";
+        btnClicado.style.borderColor = "#ff6b6b";
+        btnClicado.style.backgroundColor = "rgba(255, 107, 107, 0.1)";
+        botoes[corretaIndex].style.borderColor = "#4ade80";
+        botoes[corretaIndex].style.backgroundColor = "rgba(74, 222, 128, 0.1)";
+      }
+
+      el.score.textContent = `Acertos: ${acertos}`;
+      indice++;
+
+      // Tempo um pouco maior para ler a justificativa mentalmente (3s)
+      setTimeout(() => {
+        if (indice < perguntas.length) {
+          mostrarPergunta();
+        } else {
+          finalizarJogo();
+        }
+      }, 3000);
+    }
+
+    function finalizarJogo() {
+        el.progressBar.style.width = "100%";
+        el.counter.textContent = "SIMULADO ENCERRADO";
+        el.pergunta.textContent = "Desempenho Final";
+        el.badge.style.display = 'none';
+        el.opcoes.innerHTML = "";
+        el.mensagem.style.display = 'none';
+        
+        const perc = (acertos / perguntas.length) * 100;
+        let msg = "", cor = "";
+
+        if (perc >= 80) {
+            msg = "Vossa Excelência está pronta para a toga. Desempenho brilhante!";
+            cor = "#C5A000"; // Dourado
+        } else if (perc >= 60) {
+            msg = "Bom desempenho. Com ajustes pontuais na doutrina e jurisprudência, a aprovação virá.";
+            cor = "#e0e0e0"; // Prata/Cinza claro
+        } else {
+             msg = "Necessário aprofundar os estudos. A magistratura exige excelência.";
+             cor = "#ff6b6b"; // Vermelho claro
+        }
+
+        el.opcoes.innerHTML = `
+            <div style="text-align: center; padding: 30px 20px; animation: fadeIn 1s;">
+                <div style="font-size: 80px; margin-bottom: 15px;">🏛️</div>
+                <h2 style="color: ${cor}; font-family: 'Merriweather', serif; font-size: 48px; margin: 0;">${perc.toFixed(0)}%</h2>
+                <p style="font-size: 20px; margin: 15px 0; color: var(--text-muted);">${acertos} de ${perguntas.length} questões</p>
+                <div style="background: #333; height: 1px; margin: 30px auto; width: 60%;"></div>
+                <p style="color: var(--text-light); font-size: 18px; font-weight: 500; padding: 0 20px; line-height: 1.5;">${msg}</p>
+                <button onclick="reiniciarJogo()" class="action-btn">Novo Simulado</button>
+            </div>
+        `;
+    }
+
+    function reiniciarJogo() {
+        indice = 0;
+        acertos = 0;
+        perguntas = embaralhar([...bancoDePerguntas]);
+        el.badge.style.display = 'inline-block';
+        mostrarPergunta();
+    }
+
+    // Iniciar
+    mostrarPergunta();
+  </script>
+</body>
+</html>
